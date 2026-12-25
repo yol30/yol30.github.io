@@ -237,7 +237,7 @@ export const FACTS = F;
 // Farklar: [konu, Türkiye, Azerbaycan]. Hər sətir iki ölkənin öz qanunundan götürülüb; quiz: content.js-dəki uyğun suallar
 export const DIFF = [
   ['Şehir içi hız', '50 km/s', '60 km/s'],
-  ['Otoyolda otomobil', '120, levhayla 130–140', '110 km/s'],
+  ['Otoyolda otomobil', '120, levhayla 130–140', '110, ücretlide 130 km/s'],
   ['Alkol sınırı, özel otomobil', '0,50 promil', '0,3 promil'],
   ['Düz giden tramvay ile ana yol', 'Önce tramvay', 'Önce ana yoldaki'],
   ['Levhasız kavşakta dönen ile düz giden', 'Önce düz giden', 'Önce sağdan gelen'],
