@@ -2,13 +2,14 @@ import { SIGNS as SIGNS_AZ, SIGN, signSvg } from './signs.js';
 import * as AZ from './content.js';
 import * as TR from './tr.js';
 import { G } from './gizli.js';
+import { forum, api } from './forum.js';
 import { UI, LANGS } from './i18n.js';
 import { generate, check, stopped, solve, shuffle, pick } from './engine.js';
 import { art, junction, setup, drive } from './art.js';
 
 // ---------- yaddaş ----------
 const KEY = 'yol30';
-const fresh = () => ({ lang: null, snd: true, day: 1, done: {}, q: {}, streak: { n: 0, last: 0, best: 0 }, km: 0, ex: [], sprint: 0, row: 0, remind: '20:00', lvl: 0, plate: 0, az: 0, alt: null });
+const fresh = () => ({ lang: null, snd: true, day: 1, done: {}, q: {}, streak: { n: 0, last: 0, best: 0 }, km: 0, ex: [], sprint: 0, row: 0, remind: '20:00', lvl: 0, plate: 0, az: 0, alt: null, fk: null, fn: null });
 let S = fresh();
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* korlanmış yaddaş: təzədən */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* gizli rejim: yaddaşsız işləyir */ } };
@@ -70,6 +71,7 @@ const snd = {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = $('#app');
 const ic = {
+  chat: '<path d="M4 5h16v11H10l-5 4v-4H4ZM8 9h8M8 12h5"/>',
   home: '<path d="M4 11 12 4l8 7v9h-5.500v-6h-5v6H4Z"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>', dots: '<path d="M12 5v.1M12 12v.1M12 19v.1"/>', plus: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>', phone: '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>',
   road: '<path d="M8 3 4 21M16 3l4 18M12 4v3M12 11v3M12 18v3"/>', play: '<path d="M3 9h6V3M21 9h-6V3M3 15h6v6M21 15h-6v6"/>',
   signs: '<path d="M12 3 21 18H3ZM12 9v4M12 15.500v.1M12 18v4"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',
@@ -128,7 +130,7 @@ function session(steps, { onDone, title }) {
   const head = () => `<header class="bar"><button class="x" data-a="quit" aria-label="${t('quit')}">${icon('x')}</button><div class="lane" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${i}"><i style="--p:${i / steps.length}"></i></div><output class="tmr" hidden></output></header>`;
   const quit = async () => { if (i === 0 || await ask(t('quitQ'), t('quit'), t('stay'))) home(); };
   const next = () => { i++; i < steps.length ? show() : onDone({ right, total, km: S.km - km0 }); };
-  const foot = (ok, titleText, why, m, soft) => `<div class="fb ${ok ? 'good' : soft ? 'hint' : 'bad'}" role="status"><div class="fbin"><strong>${icon(ok ? 'check' : soft ? 'flag' : 'x')}${titleText}</strong><p>${why}</p>${lawTag(m)}${btn('next', t('next'), ok ? 'green' : soft ? '' : 'red')}</div></div>`;
+  const foot = (ok, titleText, why, m, soft) => `<div class="fb ${ok ? 'good' : soft ? 'hint' : 'bad'}" role="status"><div class="fbin"><strong>${icon(ok ? 'check' : soft ? 'flag' : 'x')}${titleText}</strong><p>${why}</p>${lawTag(m)}${api ? `<button class="fbq" data-a="report">${t('fbQ')}</button>` : ''}${btn('next', t('next'), ok ? 'green' : soft ? '' : 'red')}</div></div>`;
   function show() {
     const s = steps[i];
     if (s.k === 'learn') {
@@ -150,7 +152,7 @@ function session(steps, { onDone, title }) {
       app.insertAdjacentHTML('beforeend', foot(o.ok, o.ok ? t(row >= 5 ? 'ok2' : pick(R, ['ok1', 'ok3'])) : t(guess ? 'noGuess' : v < 0 ? 'slow' : 'no1'), q.why, q.m, guess));
       $('.fb .btn').focus({ preventScroll: true });
     };
-    screen(head() + `<main class="les">${tag ? `<p class="tag">${tag}</p>` : ''}${qBody(q)}</main>`, { pick: choose, next, quit }, 'full');
+    screen(head() + `<main class="les">${tag ? `<p class="tag">${tag}</p>` : ''}${qBody(q)}</main>`, { pick: choose, next, quit, report: () => F.report(q.text, s.id) }, 'full');
     onKey = e => { if (/^[1-4]$/.test(e.key)) choose(e.key - 1); };
     if (S.lvl === 2 && !guess) countdown(s.id[0] === 's' ? 12 : 25, () => locked, () => choose(-1));
   }
@@ -318,6 +320,7 @@ function endless(kind = 'mix') {
   round();
 }
 
+const F = forum({ S: new Proxy({}, { get: (_, k) => S[k], set: (_, k, v) => { S[k] = v; return true; } }), save, t, screen, btn, icon, ask, home: () => home(), $ });
 // ---------- səhifələr ----------
 const logo = `<svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#C8102E"/><circle cx="50" cy="50" r="36" fill="#fff"/><text x="50" y="52" text-anchor="middle" dominant-baseline="central" font-size="40" font-weight="700" fill="#15181C">30</text></svg>`;
 const nav = () => `<nav class="tabs"><span class="brand">${logo}<b>Yol 30</b></span>${['home', 'road', 'play', 'signs', 'me'].map(k => `<button data-a="t_${k}" ${tab === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${t(k)}</span></button>`).join('')}</nav>`;
@@ -372,8 +375,9 @@ function home() {
     <h2>${t('sections')}</h2>
     <div class="tiles">${tile('t_road', '5.5', t('lessons'), t('stops', { n: nDone }))}${tile('exam', '2.5', t('exam'), t('minutes'))}${tile('junc', '1.6.1', t('junctions'), t('endlessShort'))}${tile('spr', '4.7', t('sprint'), t('secs'))}${tr ? `<button class="tile" data-a="pls">${plate('59', '', 'mini')}<strong>${t('plates')}</strong><span>${t('secs')}</span></button>` : ''}${tile('t_signs', '2.1', t('signs'), t('count', { n: SIGNS.length }))}${tile('weak', '1.30', t('mistakes'), w ? t('topicsN', { n: w }) : t('empty0'), !w)}${tile('rev', '4.3', t('review'), n ? t('topicsN', { n }) : t('empty0'), !n)}${tr ? '' : tile('t_me', '5.16.2', t('me'), S.km + ' ' + t('km'))}</div>
     ${tr ? `<button class="sis" data-a="swap">${FLAG}<div><strong>${t('sis')}</strong><span>${t('sisSub')}</span></div></button>` : ''}
+    ${api ? `<div class="fhome"><button class="sis" data-a="forum">${icon('chat')}<div><strong>${t('forum')}</strong><span>${t('forumSub')}</span></div></button><button class="sis" data-a="fb">${icon('flag')}<div><strong>${t('fb')}</strong><span>${t('n_sehv')}</span></div></button></div>` : ''}
     <h2>${t('signDay')}</h2><button class="sday" data-a="sg" data-v="${sd.id}">${signSvg(sd.id)}<strong>${sd.n[l]}</strong></button></main>`,
-    { go: () => lesson(cur), swap, diff, pls: plates, exam: () => examIntro(0), junc: () => endless(), spr: sprint, weak: () => reviewSession(sh(weak())), rev: () => reviewSession(due()), sg: signCard, lvl: v => setLvl(v, home), inst: doInstall, noinst: () => { S.noInst = 1; save(); home(); } });
+    { go: () => lesson(cur), forum: F.list, fb: F.feedback, swap, diff, pls: plates, exam: () => examIntro(0), junc: () => endless(), spr: sprint, weak: () => reviewSession(sh(weak())), rev: () => reviewSession(due()), sg: signCard, lvl: v => setLvl(v, home), inst: doInstall, noinst: () => { S.noInst = 1; save(); home(); } });
 }
 const FLAG = `<svg class="flag" viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" rx="5" fill="#00B5E2"/><path d="M0 13.300H60V26.700H0Z" fill="#EF3340"/><path d="M0 26.700H60V35a5 5 0 0 1 -5 5H5a5 5 0 0 1 -5 -5Z" fill="#509E2F"/><circle cx="28.500" cy="20" r="5" fill="#fff"/><circle cx="30" cy="20" r="4.100" fill="#EF3340"/><path d="M35 16.600l.7 1.700 1.700-.7-.7 1.700 1.700.7-1.700.7.7 1.700-1.700-.7-.7 1.700-.7-1.700-1.700.7.7-1.700-1.700-.7 1.700-.7-.7-1.700 1.700.7Z" fill="#fff"/></svg>`;
 // Türkiyə və Azərbaycan qaydalarının fərqi
@@ -485,7 +489,7 @@ function me() {
     <h2>${t('about')}</h2><p class="sub">${t('aboutText')}</p>${btn('reset', t('reset'), 'ghost danger small')}</main>`,
     { lang: v => { S.lang = v; save(); land(); me(); }, lvl: v => setLvl(v, me), ics: calendar,
       inst: doInstall,
-      reset: async () => { if (await ask(t('resetQ'), t('reset'), t('back'))) { S = { ...fresh(), lang: S.lang }; save(); home(); } } });
+      reset: async () => { if (await ask(t('resetQ'), t('reset'), t('back'))) { S = { ...fresh(), lang: S.lang, fk: S.fk, fn: S.fn }; save(); home(); } } });
   $('#snd').addEventListener('change', e => { S.snd = e.target.checked; save(); snd.ok(); });
   $('#tm').addEventListener('change', e => { if (e.target.value) { S.remind = e.target.value; save(); } });
 }

@@ -27,6 +27,7 @@ GitHub Pages: Settings → Pages → Deploy from a branch → `main` / root.
 |---|---|
 | `content.js` | qaydalar, suallar, 30 gün |
 | `tr.js` | Türkiyə: marşrut, plakalar, qaydalar |
+| `forum.js` | rəy və müzakirə səhifələri |
 | `signs.js` | nişan rəsmləri və adları |
 | `engine.js` | yolayrıcı üstünlük məntiqi |
 | `art.js` | səhnə rəsmləri |
